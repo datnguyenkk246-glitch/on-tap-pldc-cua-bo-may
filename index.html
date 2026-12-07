@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thi Trắc Nghiệm Pháp Luật Đại Cương - Azota Style</title>
+  <!-- Tải Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font chữ Inter chuẩn giao diện thi trực tuyến hiện đại -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Tùy chỉnh thanh cuộn gọn gàng giống Azota */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Hiệu ứng highlight khi nhảy tới câu hỏi từ bảng phiếu trả lời */
+    @keyframes pulseHighlight {
+      0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.45); border-color: #2563eb; }
+      70% { box-shadow: 0 0 0 10px rgba(37, 99, 235, 0); border-color: #2563eb; }
+      100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+    }
+    .question-highlight {
+      animation: pulseHighlight 1.2s ease-out;
+    }
+
+    /* Dấu tam giác góc cam cho ô câu hỏi được cắm cờ */
+    .flag-corner {
+      position: relative;
+      overflow: hidden;
+    }
+    .flag-corner::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: 0;
+      border-width: 0 11px 11px 0;
+      border-style: solid;
+      border-color: transparent #f59e0b transparent transparent;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- THANH HEADER CỐ ĐỊNH PHONG CÁCH AZOTA -->
+  <header class="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <!-- Thông tin đề thi -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-extrabold text-lg shrink-0 shadow-sm">
+          AZ
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold text-slate-900 truncate">
+            ÔN TẬP PHÁP LUẬT ĐẠI CƯƠNG (100 CÂU)
+          </h1>
+          <p class="text-xs text-slate-500 truncate hidden sm:block">
+            Phần thứ nhất: Chương I, II, III, IV, V • Thang điểm 10
+          </p>
+        </div>
+      </div>
+
+      <!-- Chuyển chế độ Thi thử / Luyện tập -->
+      <div class="hidden md:flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+        <button id="btnModeExam" onclick="switchMode('exam')"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-blue-600 text-white shadow-sm">
+          Thi thử (Nộp bài chấm)
+        </button>
+        <button id="btnModePractice" onclick="switchMode('practice')"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900">
+          Luyện tập (Hiện đáp án ngay)
+        </button>
+      </div>
+
+      <!-- Đồng hồ & Nút Nộp bài -->
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <!-- Đồng hồ đếm ngược -->
+        <div id="timerBox" class="flex items-center gap-1.5 bg-blue-50 text-blue-700 border border-blue-200 px-2.5 sm:px-3.5 py-1.5 rounded-xl font-bold text-sm sm:text-base">
+          <svg class="w-4 h-4 sm:w-5 sm:h-5 text-blue-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          <span id="timerDisplay">60:00</span>
+        </div>
+
+        <!-- Nút Nộp bài -->
+        <button id="btnSubmitTop" onclick="openSubmitModal()"
+          class="bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-bold text-xs sm:text-sm px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl shadow-sm transition-all flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+          </svg>
+          <span>Nộp bài</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Thanh công cụ phụ (Mobile mode switcher + Bộ lọc chương + Đảo đề) -->
+    <div class="bg-slate-50 border-t border-slate-200/80">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <!-- Chuyển chế độ trên mobile -->
+        <div class="flex md:hidden items-center bg-slate-200/80 p-0.5 rounded-lg">
+          <button id="btnModeExamMobile" onclick="switchMode('exam')"
+            class="px-2.5 py-1 rounded-md font-semibold bg-blue-600 text-white">
+            Thi thử
+          </button>
+          <button id="btnModePracticeMobile" onclick="switchMode('practice')"
+            class="px-2.5 py-1 rounded-md font-semibold text-slate-600">
+            Luyện tập
+          </button>
+        </div>
+
+        <!-- Bộ lọc Chương -->
+        <div class="flex items-center gap-1.5 overflow-x-auto py-0.5">
+          <span class="text-slate-500 font-medium hidden sm:inline">Lọc:</span>
+          <button onclick="setFilter('all')" id="filter-all"
+            class="filter-btn px-2.5 py-1 rounded-lg font-semibold bg-blue-600 text-white transition">
+            Tất cả (100)
+          </button>
+          <button onclick="setFilter('ch12')" id="filter-ch12"
+            class="filter-btn px-2.5 py-1 rounded-lg font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition">
+            Chương I-II (1-30)
+          </button>
+          <button onclick="setFilter('ch34')" id="filter-ch34"
+            class="filter-btn px-2.5 py-1 rounded-lg font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition">
+            Chương III-IV (31-70)
+          </button>
+          <button onclick="setFilter('ch5')" id="filter-ch5"
+            class="filter-btn px-2.5 py-1 rounded-lg font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition">
+            Chương V (71-100)
+          </button>
+          <button onclick="setFilter('wrong')" id="filter-wrong"
+            class="filter-btn hidden px-2.5 py-1 rounded-lg font-semibold bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 transition">
+            Câu làm sai
+          </button>
+        </div>
+
+        <!-- Tiện ích: Đảo câu / Làm lại -->
+        <div class="flex items-center gap-2">
+          <button onclick="toggleShuffle()" id="btnShuffle"
+            class="px-2.5 py-1 rounded-lg font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition flex items-center gap-1">
+            <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+            </svg>
+            <span id="shuffleLabel">Đảo câu: Tắt</span>
+          </button>
+          <button onclick="openResetModal()"
+            class="px-2.5 py-1 rounded-lg font-medium bg-white border border-slate-200 text-rose-600 hover:bg-rose-50 transition">
+            Làm lại
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- BANNER KẾT QUẢ SAU KHI NỘP BÀI -->
+  <section id="resultBanner" class="hidden max-w-7xl w-full mx-auto px-3 sm:px-6 pt-5">
+    <div class="bg-white rounded-2xl border border-blue-200 shadow-sm p-4 sm:p-6">
+      <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex flex-col items-center justify-center shadow-md shrink-0">
+            <span class="text-[11px] uppercase tracking-wider opacity-85 font-semibold">Điểm số</span>
+            <span id="scoreValue" class="text-2xl font-extrabold">0.00</span>
+          </div>
+          <div>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900">Đã hoàn thành bài thi!</h2>
+            <p id="resultSubtext" class="text-sm text-slate-600 mt-0.5">
+              Bạn đã trả lời đúng <strong class="text-emerald-600">0/100</strong> câu hỏi.
+            </p>
+            <div class="flex flex-wrap items-center gap-2 mt-2 text-xs font-semibold">
+              <span id="statCorrectBadge" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">Đúng: 0</span>
+              <span id="statWrongBadge" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200">Sai: 0</span>
+              <span id="statBlankBadge" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 border border-slate-200">Chưa làm: 100</span>
+              <span id="statTimeBadge" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200">Thời gian: 00:00</span>
+            </div>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 w-full md:w-auto justify-end">
+          <button onclick="setFilter('wrong')"
+            class="flex-1 md:flex-none px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-xs sm:text-sm transition">
+            Lọc câu làm sai
+          </button>
+          <button onclick="openResetModal()"
+            class="flex-1 md:flex-none px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm shadow-sm transition">
+            Thi lại đề này
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- NỘI DUNG CHÍNH: CỘT CÂU HỎI (TRÁI) + BẢNG PHIẾU TRẢ LỜI AZOTA (PHẢI) -->
+  <main class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 pb-24 lg:pb-10 flex-1">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- DANH SÁCH CÂU HỎI (8 CỘT TRÊN DESKTOP) -->
+      <div id="questionsContainer" class="lg:col-span-8 space-y-4">
+        <!-- Các thẻ câu hỏi sẽ được render bằng JavaScript -->
+      </div>
+
+      <!-- BẢNG CÂU HỎI / PHIẾU TRẢ LỜI CỐ ĐỊNH BÊN PHẢI (4 CỘT TRÊN DESKTOP) -->
+      <aside class="hidden lg:block lg:col-span-4 sticky top-28">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+            <h2 class="font-bold text-slate-800 text-sm uppercase tracking-wide">Bảng câu hỏi</h2>
+            <span id="progressTextDesktop" class="text-xs font-bold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-lg">
+              Đã làm: 0/100
+            </span>
+          </div>
+
+          <!-- Chú thích trạng thái ô -->
+          <div class="grid grid-cols-2 gap-2 py-2.5 text-[11px] text-slate-600 border-b border-slate-100">
+            <div class="flex items-center gap-1.5">
+              <span class="w-3.5 h-3.5 rounded bg-blue-600 inline-block"></span>
+              <span>Đã chọn đáp án</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-3.5 h-3.5 rounded bg-white border border-slate-300 inline-block"></span>
+              <span>Chưa làm</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-3.5 h-3.5 rounded bg-white border border-slate-300 flag-corner inline-block"></span>
+              <span>Đánh dấu xem lại</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-3.5 h-3.5 rounded bg-emerald-600 inline-block"></span>
+              <span>Đúng / <span class="text-rose-600 font-semibold">Đỏ: Sai</span></span>
+            </div>
+          </div>
+
+          <!-- Lưới 100 ô số -->
+          <div id="answerGridDesktop" class="grid grid-cols-10 gap-1.5 pt-3 max-h-[58vh] overflow-y-auto pr-1">
+            <!-- Render tự động 1-100 -->
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-slate-100">
+            <button id="btnSubmitSide" onclick="openSubmitModal()"
+              class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm transition">
+              NỘP BÀI CHẤM ĐIỂM
+            </button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- THANH DƯỚI CỐ ĐỊNH TRÊN MOBILE (MỞ NHANH BẢNG CÂU HỎI AZOTA) -->
+  <div class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-3 py-2.5 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] flex items-center justify-between gap-2">
+    <button onclick="toggleMobileDrawer(true)"
+      class="flex-1 flex items-center justify-between bg-slate-100 hover:bg-slate-200/70 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-800 transition">
+      <span class="flex items-center gap-2">
+        <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+          <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+          <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+          <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+        </svg>
+        <span>Bảng câu hỏi</span>
+      </span>
+      <span id="progressTextMobile" class="text-blue-600 bg-white px-2 py-0.5 rounded-md shadow-xs">0/100</span>
+    </button>
+
+    <button id="btnSubmitMobile" onclick="openSubmitModal()"
+      class="px-5 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-xs shadow-sm">
+      Nộp bài
+    </button>
+  </div>
+
+  <!-- DRAWER BẢNG CÂU HỎI TRÊN MOBILE -->
+  <div id="mobileDrawer" class="fixed inset-0 z-50 hidden">
+    <div onclick="toggleMobileDrawer(false)" class="absolute inset-0 bg-slate-900/50 backdrop-blur-xs"></div>
+    <div class="absolute bottom-0 inset-x-0 bg-white rounded-t-3xl p-4 max-h-[82vh] flex flex-col shadow-2xl">
+      <div class="w-12 h-1.5 bg-slate-300 rounded-full mx-auto mb-3"></div>
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 class="font-bold text-slate-900 text-sm">Danh sách câu hỏi (1 - 100)</h3>
+        <button onclick="toggleMobileDrawer(false)" class="p-1.5 rounded-lg bg-slate-100 text-slate-600 text-xs font-semibold">
+          Đóng
+        </button>
+      </div>
+      <div id="answerGridMobile" class="grid grid-cols-8 sm:grid-cols-10 gap-2 py-3 overflow-y-auto">
+        <!-- Render tự động -->
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL XÁC NHẬN NỘP BÀI (THAY THẾ HOÀN TOÀN CONFIRM()) -->
+  <div id="submitModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div onclick="closeModal('submitModal')" class="absolute inset-0 bg-slate-900/50 backdrop-blur-xs"></div>
+    <div class="relative bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100">
+      <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mb-4">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+        </svg>
+      </div>
+      <h3 class="text-lg font-bold text-slate-900">Xác nhận nộp bài thi?</h3>
+      <p id="submitModalDesc" class="text-sm text-slate-600 mt-2 leading-relaxed">
+        Bạn đã hoàn thành 0/100 câu hỏi. Sau khi nộp bài, hệ thống sẽ chấm điểm và hiển thị đáp án chi tiết.
+      </p>
+      <div class="flex items-center justify-end gap-2.5 mt-6">
+        <button onclick="closeModal('submitModal')"
+          class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">
+          Tiếp tục làm bài
+        </button>
+        <button onclick="submitExam()"
+          class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm transition">
+          Đồng ý nộp bài
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL XÁC NHẬN LÀM LẠI -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div onclick="closeModal('resetModal')" class="absolute inset-0 bg-slate-900/50 backdrop-blur-xs"></div>
+    <div class="relative bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100">
+      <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mb-4">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+        </svg>
+      </div>
+      <h3 class="text-lg font-bold text-slate-900">Làm lại từ đầu?</h3>
+      <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+        Toàn bộ đáp án đã chọn và thời gian làm bài hiện tại sẽ được đặt lại về ban đầu.
+      </p>
+      <div class="flex items-center justify-end gap-2.5 mt-6">
+        <button onclick="closeModal('resetModal')"
+          class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">
+          Hủy bỏ
+        </button>
+        <button onclick="resetExam()"
+          class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow-sm transition">
+          Làm lại ngay
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * DỮ LIỆU ĐẦY ĐỦ 100 CÂU HỎI ÔN TẬP MÔN PHÁP LUẬT ĐẠI CƯƠNG
+     * Bám sát 100% nội dung file Ôn tập PLĐC.docx
+     */
+    const RAW_QUESTIONS = [
+      // CHƯƠNG I, II: NHỮNG VẤN ĐỀ CƠ BẢN VỀ NHÀ NƯỚC & PHÁP LUẬT (30 câu)
+      { id: 1, chapter: 'ch12', chapterName: 'Chương I - II', q: "Nguyên tắc Thượng tôn Hiến pháp và pháp luật trong Nhà nước pháp quyền đòi hỏi điều gì?", options: ["A. Pháp luật phải tuân theo quyết định cá nhân", "B. Mọi chủ thể trong xã hội đều phải tôn trọng và nghiêm chỉnh chấp hành Hiến pháp, pháp luật", "C. Chỉ dân cư mới phải chấp hành pháp luật, cán bộ được miễn", "D. Pháp luật có thể bị thay đổi tùy tiện theo thói quen"], ans: "B" },
+      { id: 2, chapter: 'ch12', chapterName: 'Chương I - II', q: "Nguyên nhân trực tiếp dẫn đến sự ra đời của nhà nước theo học thuyết Mác - Lênin là gì?", options: ["A. Do nhu cầu trị thủy và chống ngoại xâm", "B. Sự xuất hiện chế độ tư hữu và mâu thuẫn giai cấp không thể điều hòa", "C. Do sự thỏa thuận giữa các công dân trong xã hội", "D. Do ý chí của chúa trời và lực lượng siêu nhiên"], ans: "B" },
+      { id: 3, chapter: 'ch12', chapterName: 'Chương I - II', q: "Tòa án nhân dân trong bộ máy nhà nước Việt Nam thực hiện chức năng gì?", options: ["A. Thực hành quyền công tố và kiểm sát hoạt động tư pháp", "B. Xét xử, thực hiện quyền tư pháp", "C. Quyết định dự toán ngân sách nhà nước", "D. Ban hành Nghị định và Thông tư"], ans: "B" },
+      { id: 4, chapter: 'ch12', chapterName: 'Chương I - II', q: "Khái niệm nào phản ánh mức độ độc lập của nhà nước đối với các lực lượng bên ngoài và quyền tối cao bên trong?", options: ["A. Tính giai cấp", "B. Chủ quyền quốc gia", "C. Đơn vị hành chính", "D. Chế độ bóc lột"], ans: "B" },
+      { id: 5, chapter: 'ch12', chapterName: 'Chương I - II', q: "Cơ quan nào có thẩm quyền lập hiến và lập pháp ở Việt Nam?", options: ["A. Chính phủ", "B. Quốc hội", "C. Hội đồng nhân dân các cấp", "D. Chủ tịch nước"], ans: "B" },
+      { id: 6, chapter: 'ch12', chapterName: 'Chương I - II', q: "Hình thức chính thể của Nhà nước Cộng hòa xã hội chủ nghĩa Việt Nam là gì?", options: ["A. Quân chủ lập hiến", "B. Cộng hòa dân chủ", "C. Quân chủ tuyệt đối", "D. Cộng hòa tổng thống"], ans: "B" },
+      { id: 7, chapter: 'ch12', chapterName: 'Chương I - II', q: "Nhà nước Cộng hòa xã hội chủ nghĩa Việt Nam có hình thức cấu trúc nhà nước thuộc loại nào?", options: ["A. Nhà nước liên bang", "B. Nhà nước đơn nhất", "C. Nhà nước liên minh", "D. Nhà nước bang tự trị"], ans: "B" },
+      { id: 8, chapter: 'ch12', chapterName: 'Chương I - II', q: "Đặc trưng nào sau đây KHÔNG phải là dấu hiệu đặc trưng của nhà nước?", options: ["A. Thiết lập quyền lực công cộng đặc biệt", "B. Phân chia dân cư theo đơn vị hành chính lãnh thổ", "C. Quản lý xã hội bằng quy phạm đạo đức và tập quán", "D. Quy định và tiến hành thu các loại thuế bắt buộc"], ans: "C" },
+      { id: 9, chapter: 'ch12', chapterName: 'Chương I - II', q: "Khái niệm 'Nhà nước pháp quyền XHCN Việt Nam' được chính thức nêu ra lần đầu tiên tại văn kiện nào của Đảng?", options: ["A. Đại hội VI của Đảng (1986)", "B. Hội nghị Ban Chấp hành Trung ương 2 khóa VII (1991)", "C. Đại hội XII của Đảng (2016)", "D. Cương lĩnh năm 1930"], ans: "B", note: "Mốc lần đầu tiên nêu khái niệm Nhà nước pháp quyền XHCN Việt Nam trong các giáo trình PLĐC được tính tại Hội nghị TW 2 khóa VII (1991)." },
+      { id: 10, chapter: 'ch12', chapterName: 'Chương I - II', q: "Hoạt động tham gia các tổ chức quốc tế (như Liên Hợp Quốc, ASEAN) và phòng thủ đất nước thuộc chức năng nào?", options: ["A. Chức năng đối nội", "B. Chức năng đối ngoại", "C. Chức năng duy trì trật tự xã hội", "D. Chức năng cưỡng chế nội bộ"], ans: "B" },
+      { id: 11, chapter: 'ch12', chapterName: 'Chương I - II', q: "Bản chất của nhà nước gồm có hai mặt/thuộc tính cơ bản nào?", options: ["A. Tính nhân dân và tính dân tộc", "B. Tính giai cấp và vai trò (giá trị) xã hội", "C. Tính cưỡng chế và tính tự nguyện", "D. Tính đối nội và tính đối ngoại"], ans: "B" },
+      { id: 12, chapter: 'ch12', chapterName: 'Chương I - II', q: "Kiểu nhà nước là gì?", options: ["A. Cấu trúc tổ chức lãnh thổ của nhà nước", "B. Căn cứ vào phương pháp quản lý của nhà nước", "C. Tổng thể các đặc điểm cơ bản thể hiện bản chất giai cấp, vai trò xã hội trong một hình thái kinh tế - xã hội", "D. Tên gọi các cơ quan trong bộ máy nhà nước"], ans: "C" },
+      { id: 13, chapter: 'ch12', chapterName: 'Chương I - II', q: "Dấu hiệu 'quyền lực công cộng đặc biệt' của nhà nước khác với quyền lực thị tộc ở điểm nào?", options: ["A. Hòa nhập hoàn toàn với dân cư", "B. Tách khỏi xã hội và có bộ máy cưỡng chế chuyên nghiệp", "C. Dựa hoàn toàn vào uy tín của tù trưởng", "D. Không có lực lượng vũ trang"], ans: "B" },
+      { id: 14, chapter: 'ch12', chapterName: 'Chương I - II', q: "Sự thay thế kiểu nhà nước này bằng kiểu nhà nước khác tiến bộ hơn trong lịch sử được thực hiện thông qua con đường nào?", options: ["A. Hòa giải giai cấp", "B. Cách mạng xã hội", "C. Thỏa thuận tự nguyện giữa các bên", "D. Tiến hóa tự nhiên không có mâu thuẫn"], ans: "B" },
+      { id: 15, chapter: 'ch12', chapterName: 'Chương I - II', q: "Lần phân công lao động xã hội thứ hai trong lịch sử loài người diễn ra như thế nào?", options: ["A. Thương nghiệp phát triển tách khỏi nông nghiệp", "B. Thủ công nghiệp tách khỏi nông nghiệp", "C. Trồng trọt tách khỏi chăn nuôi", "D. Ngành giao thông vận tải ra đời"], ans: "B" },
+      { id: 16, chapter: 'ch12', chapterName: 'Chương I - II', q: "Trong xã hội công xã nguyên thủy, các quy tắc quản lý hành vi con người chủ yếu là:", options: ["A. Luật pháp và án lệ", "B. Đạo đức, tập quán, tín điều tôn giáo", "C. Văn bản quy phạm pháp luật", "D. Nghị định của Chính phủ"], ans: "B" },
+      { id: 17, chapter: 'ch12', chapterName: 'Chương I - II', q: "Hình thức cấu trúc nhà nước gồm hai dạng cơ bản nào?", options: ["A. Nhà nước đơn nhất và Nhà nước liên bang", "B. Nhà nước quân chủ và Nhà nước cộng hòa", "C. Nhà nước dân chủ và Nhà nước độc tài", "D. Nhà nước trung ương và Nhà nước tự trị"], ans: "A" },
+      { id: 18, chapter: 'ch12', chapterName: 'Chương I - II', q: "Kiểu nhà nước nào sau đây KHÔNG thuộc nhóm các kiểu nhà nước bóc lột?", options: ["A. Nhà nước chủ nô", "B. Nhà nước phong kiến", "C. Nhà nước tư sản", "D. Nhà nước xã hội chủ nghĩa"], ans: "D" },
+      { id: 19, chapter: 'ch12', chapterName: 'Chương I - II', q: "Ở Việt Nam, cơ quan nào là cơ quan đại biểu cao nhất của Nhân dân, cơ quan quyền lực nhà nước cao nhất?", options: ["A. Chính phủ", "B. Quốc hội", "C. Tòa án nhân dân tối cao", "D. Viện kiểm sát nhân dân tối cao"], ans: "B" },
+      { id: 20, chapter: 'ch12', chapterName: 'Chương I - II', q: "Lần phân công lao động xã hội thứ nhất trong lịch sử loài người là sự kiện nào?", options: ["A. Thủ công nghiệp tách khỏi nông nghiệp", "B. Chăn nuôi phát triển mạnh tách khỏi trồng trọt", "C. Thương nghiệp xuất hiện", "D. Công nghiệp tách khỏi dịch vụ"], ans: "B" },
+      { id: 21, chapter: 'ch12', chapterName: 'Chương I - II', q: "Theo Hiến pháp 2013, Quyền lực nhà nước Việt Nam là thống nhất, có sự phân công, phối hợp và:", options: ["A. Phân lập tuyệt đối giữa các cơ quan", "B. Kiểm soát giữa các cơ quan nhà nước trong việc thực hiện các quyền lập pháp, hành pháp, tư pháp", "C. Giao trọn cho Tòa án tối cao", "D. Giao hoàn toàn cho các tổ chức xã hội"], ans: "B" },
+      { id: 22, chapter: 'ch12', chapterName: 'Chương I - II', q: "Theo học thuyết Mác - Lênin, nhà nước là một phạm trù lịch sử có đặc điểm gì?", options: ["A. Tồn tại vĩnh viễn và bất biến", "B. Phát sinh, phát triển và tiêu vong", "C. Xuất hiện ngay từ khi loài người hình thành", "D. Do lực lượng siêu nhiên tạo ra"], ans: "B" },
+      { id: 23, chapter: 'ch12', chapterName: 'Chương I - II', q: "Ở địa phương, cơ quan chấp hành của Hội đồng nhân dân, cơ quan hành chính nhà nước ở địa phương là:", options: ["A. Hội đồng nhân dân", "B. Ủy ban nhân dân", "C. Công an tỉnh/huyện", "D. Viện kiểm sát nhân dân"], ans: "B" },
+      { id: 24, chapter: 'ch12', chapterName: 'Chương I - II', q: "Nguyên tắc tổ chức và hoạt động nào khẳng định tất cả quyền lực nhà nước thuộc về Nhân dân ở Việt Nam?", options: ["A. Nguyên tắc tập trung dân chủ", "B. Nguyên tắc quyền lực nhà nước thuộc về Nhân dân", "C. Nguyên tắc pháp chế xã hội chủ nghĩa", "D. Nguyên tắc phân chia ba quyền lập pháp, hành pháp, tư pháp độc lập tuyệt đối"], ans: "B" },
+      { id: 25, chapter: 'ch12', chapterName: 'Chương I - II', q: "Nghị quyết số 27-NQ/TW (năm 2022) của Trung ương Đảng đề cập về nội dung trọng tâm nào?", options: ["A. Đổi mới giáo dục đại học", "B. Tiếp tục xây dựng và hoàn thiện Nhà nước pháp quyền XHCN Việt Nam trong giai đoạn mới", "C. Cải cách thuế thu nhập doanh nghiệp", "D. Phát triển hạ tầng giao thông"], ans: "B" },
+      { id: 26, chapter: 'ch12', chapterName: 'Chương I - II', q: "Đặc điểm nào thuộc về Nhà nước liên bang?", options: ["A. Chỉ có duy nhất một Hiến pháp", "B. Được hợp thành từ hai hay nhiều nhà nước thành viên, có hệ thống pháp luật chung và pháp luật bang", "C. Không chia thành các đơn vị hành chính", "D. Quyền lực tập trung hoàn toàn ở chính quyền xã"], ans: "B" },
+      { id: 27, chapter: 'ch12', chapterName: 'Chương I - II', q: "Bản chất giai cấp của nhà nước xã hội chủ nghĩa thể hiện ở việc bảo vệ lợi ích của ai?", options: ["A. Giai cấp chủ nô", "B. Giai cấp công nhân và nhân dân lao động", "C. Tầng lớp tư sản", "D. Giai cấp địa chủ phong kiến"], ans: "B" },
+      { id: 28, chapter: 'ch12', chapterName: 'Chương I - II', q: "Hình thức nhà nước là khái niệm hợp thành từ những yếu tố nào?", options: ["A. Hình thức chính thể, hình thức cấu trúc và chế độ chính trị", "B. Cơ quan lập pháp, hành pháp và tư pháp", "C. Bộ máy trung ương và bộ máy địa phương", "D. Pháp luật, đạo đức và tập quán"], ans: "A" },
+      { id: 29, chapter: 'ch12', chapterName: 'Chương I - II', q: "Chủ quyền quốc gia của nhà nước thể hiện ở nội dung nào?", options: ["A. Quyền tự quyết tối cao về mọi chính sách đối nội và đối ngoại", "B. Quyền bắt buộc mọi quốc gia khác phải tuân theo luật của mình", "C. Quyền không thu thuế đối với dân cư", "D. Quyền chỉ quản lý riêng lĩnh vực kinh tế"], ans: "A" },
+      { id: 30, chapter: 'ch12', chapterName: 'Chương I - II', q: "Chính thể quân chủ là hình thức chính thể trong đó quyền lực tối cao của nhà nước thuộc về ai?", options: ["A. Một cơ quan đại diện do nhân dân bầu ra", "B. Một cá nhân (Vua, Hoàng đế...) theo nguyên tắc thế tập hoặc chỉ định", "C. Tập thể Tòa án tối cao", "D. Quốc hội và Chính phủ"], ans: "B" },
+
+      // CHƯƠNG III, IV: QUY PHẠM PHÁP LUẬT, HỆ THỐNG PHÁP LUẬT, QUAN HỆ PHÁP LUẬT (40 câu)
+      { id: 31, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Năng lực pháp luật dân sự của cá nhân có đặc điểm gì?", options: ["A. Mọi cá nhân đều có năng lực pháp luật dân sự như nhau", "B. Người giàu có năng lực pháp luật rộng hơn người nghèo", "C. Chỉ nam giới mới có năng lực pháp luật đầy đủ", "D. Khác nhau tùy theo trình độ học vấn"], ans: "A" },
+      { id: 32, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Thuộc tính 'tính xác định chặt chẽ về mặt hình thức' của pháp luật đòi hỏi điều gì?", options: ["A. Ngôn ngữ pháp lý phải rõ ràng, chính xác, một nghĩa và chứa đựng trong các VBQPPL", "B. Pháp luật có thể truyền miệng không cần văn bản", "C. Mỗi cơ quan ban hành luật theo một chuẩn riêng", "D. Tùy thuộc vào sự diễn giải tự do của từng công dân"], ans: "A" },
+      { id: 33, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Sự kiện pháp lý là gì?", options: ["A. Những sự việc thực tế xảy ra mà pháp luật gắn việc xuất hiện của chúng với sự phát sinh, thay đổi hoặc chấm dứt quan hệ pháp luật", "B. Mọi hiện tượng thời tiết trong tự nhiên", "C. Các buổi lễ kỷ niệm của nhà nước", "D. Các cuộc họp của Quốc hội"], ans: "A" },
+      { id: 34, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Việc một người nộp đơn đăng ký kết hôn tại UBND cấp xã làm xuất hiện quan hệ hôn nhân. Đơn đăng ký kết hôn và việc hoàn tất thủ tục đăng ký là:", options: ["A. Sự biến tự nhiên", "B. Hành vi pháp lý hợp pháp (sự kiện pháp lý)", "C. Sự kiện bất hợp pháp", "D. Quy phạm pháp luật"], ans: "B" },
+      { id: 35, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Sự kiện hai bên ký kết hợp đồng mua bán tài sản làm phát sinh quan hệ hợp đồng thuộc loại sự kiện pháp lý nào?", options: ["A. Sự biến tuyệt đối", "B. Hành vi pháp lý (hành vi hợp pháp)", "C. Sự biến tương đối", "D. Tình trạng tự nhiên"], ans: "B" },
+      { id: 36, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Điều kiện nào sau đây KHÔNG phải là điều kiện để một tổ chức có tư cách pháp nhân?", options: ["A. Được thành lập hợp pháp", "B. Có cơ cấu tổ chức theo quy định", "C. Có vốn điều lệ tối thiểu 100 tỷ đồng", "D. Nhân danh mình tham gia các quan hệ pháp luật một cách độc lập"], ans: "C" },
+      { id: 37, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Trong các hình thức văn bản sau, văn bản nào KHÔNG phải là văn bản quy phạm pháp luật?", options: ["A. Hiến pháp do Quốc hội thông qua", "B. Nghị định do Chính phủ ban hành", "C. Quyết định xử phạt vi phạm hành chính của Trưởng Công an huyện", "D. Thông tư do Bộ trưởng ban hành"], ans: "C", note: "Quyết định xử phạt của Trưởng Công an huyện là văn bản áp dụng pháp luật (văn bản cá biệt), chỉ áp dụng một lần cho đối tượng cụ thể." },
+      { id: 38, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Mối quan hệ giữa Pháp luật và Kinh tế là:", options: ["A. Pháp luật phụ thuộc hoàn toàn máy móc vào kinh tế", "B. Pháp luật thuộc kiến trúc thượng tầng, do hạ tầng cơ sở (kinh tế) quyết định nhưng có tính độc lập tương đối và tác động trở lại kinh tế", "C. Kinh tế do pháp luật tạo ra 100%", "D. Không có mối liên hệ nào"], ans: "B" },
+      { id: 39, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Năng lực chủ thể của cá nhân trong quan hệ pháp luật bao gồm hai yếu tố nào?", options: ["A. Năng lực pháp luật và Năng lực hành vi", "B. Năng lực chuyên môn và Năng lực quản lý", "C. Năng lực tài chính và Năng lực lao động", "D. Năng lực nhận thức và Năng lực kiểm soát"], ans: "A" },
+      { id: 40, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Bộ phận 'Giả định' trong quy phạm pháp luật trả lời cho câu hỏi nào?", options: ["A. Chủ thể phải xử sự như thế nào?", "B. Chủ thể sẽ bị xử lý ra sao nếu vi phạm?", "C. AI, KHI NÀO, TRONG HOÀN CẢNH ĐIỀU KIỆN NÀO?", "D. Mục đích của quy phạm là gì?"], ans: "C" },
+      { id: 41, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Chức năng điều chỉnh của pháp luật thể hiện ở việc:", options: ["A. Bảo vệ quan hệ xã hội bằng các biện pháp cưỡng chế", "B. Trật tự hóa các quan hệ xã hội, hướng chúng phát triển theo mục tiêu mong muốn", "C. Bắt buộc mọi người học thuộc lòng luật", "D. Phạt tiền người có lỗi"], ans: "B" },
+      { id: 42, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Khái niệm 'Pháp nhân thương mại' theo Bộ luật Dân sự là pháp nhân có mục tiêu chính là gì?", options: ["A. Hoạt động từ thiện", "B. Tìm kiếm lợi nhuận và lợi nhuận được chia cho các thành viên", "C. Quản lý hành chính nhà nước", "D. Cung cấp dịch vụ công miễn phí"], ans: "B" },
+      { id: 43, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Nội dung của quan hệ pháp luật bao gồm:", options: ["A. Khách thể và chủ thể", "B. Quyền chủ thể và Nghĩa vụ pháp lý", "C. Sự biến và Hành vi", "D. Lợi ích vật chất và Lợi ích tinh thần"], ans: "B" },
+      { id: 44, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Thời điểm có hiệu lực của văn bản quy phạm pháp luật do cơ quan trung ương ban hành KHÔNG được sớm hơn bao nhiêu ngày kể từ ngày thông qua/ký ban hành?", options: ["A. 10 ngày", "B. 30 ngày", "C. 45 ngày", "D. 60 ngày"], ans: "C" },
+      { id: 45, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Pháp luật là hệ thống các quy tắc xử sự có đặc điểm nào sau đây?", options: ["A. Có tính bắt buộc chung, do nhà nước ban hành hoặc thừa nhận và bảo đảm thực hiện", "B. Do các tổ chức xã hội tự ban hành cho hội viên", "C. Được thực hiện hoàn toàn tự nguyện theo thói quen", "D. Chỉ áp dụng cho người vi phạm lần đầu"], ans: "A" },
+      { id: 46, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Nội dung tính giai cấp của pháp luật thể hiện ở chỗ pháp luật là phản ánh:", options: ["A. Ý chí của tất cả mọi cá nhân trong xã hội", "B. Ý chí của giai cấp thống trị được đề lên thành luật", "C. Mong muốn của các tổ chức phi chính phủ", "D. Quyết định của các tập đoàn kinh tế lớn"], ans: "B" },
+      { id: 47, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Văn bản do Chính phủ ban hành để quy định chi tiết thi hành luật có tên gọi là gì?", options: ["A. Quyết định", "B. Nghị định", "C. Thông tư", "D. Pháp lệnh"], ans: "B" },
+      { id: 48, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Cơ cấu chuẩn của một quy phạm pháp luật gồm có mấy bộ phận cấu thành?", options: ["A. 2 bộ phận (Giả định và Chế tài)", "B. 3 bộ phận (Giả định, Quy định, Chế tài)", "C. 4 bộ phận (Chủ thể, Khách thể, Lỗi, Chế tài)", "D. 1 bộ phận duy nhất"], ans: "B" },
+      { id: 49, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Khái niệm 'Án lệ' được hiểu là con đường hình thành pháp luật như thế nào?", options: ["A. Tòa án ban hành Luật mới", "B. Thừa nhận các phán quyết, quyết định của Tòa án làm mẫu để giải quyết các vụ việc tương tự sau này", "C. Trưng cầu ý dân", "D. Soạn thảo Hiến pháp mới"], ans: "B" },
+      { id: 50, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Văn bản nào sau đây có hiệu lực pháp lý cao nhất trong hệ thống pháp luật Việt Nam?", options: ["A. Bộ luật Dân sự", "B. Hiến pháp", "C. Nghị định của Chính phủ", "D. Luật Tổ chức Quốc hội"], ans: "B" },
+      { id: 51, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Năng lực hành vi của cá nhân là gì?", options: ["A. Khả năng có quyền và nghĩa vụ do nhà nước thừa nhận", "B. Khả năng của cá nhân bằng hành vi của mình tự xác lập và thực hiện quyền, nghĩa vụ pháp lý", "C. Khả năng được hưởng thừa kế", "D. Khả năng lao động chân tay"], ans: "B" },
+      { id: 52, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Ủy ban Thường vụ Quốc hội ban hành loại văn bản quy phạm pháp luật nào sau đây?", options: ["A. Luật và Hiến pháp", "B. Pháp lệnh và Nghị quyết", "C. Nghị định và Quyết định", "D. Thông tư liên tịch"], ans: "B" },
+      { id: 53, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Quyền chủ thể trong quan hệ pháp luật là gì?", options: ["A. Bắt buộc phải thực hiện theo lệnh của bên kia", "B. Khả năng xử sự của chủ thể được pháp luật quy định và bảo vệ", "C. Sự áp đặt của cá nhân đối với xã hội", "D. Quyền tự do vi phạm quy tắc chung"], ans: "B" },
+      { id: 54, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Các thành tố cấu thành nên một quan hệ pháp luật gồm có:", options: ["A. Giả định, Quy định, Chế tài", "B. Chủ thể, Nội dung, Khách thể", "C. Môi trường, Hoàn cảnh, Lỗi", "D. Nguyên nhân, Hậu quả, Mối quan hệ"], ans: "B" },
+      { id: 55, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Bản chất của pháp luật gồm hai thuộc tính/giá trị cơ bản nào?", options: ["A. Tính bắt buộc và tính tùy nghi", "B. Tính giai cấp và giá trị xã hội", "C. Tính cứng rắn và tính mềm dẻo", "D. Tính bảo thủ và tính tiến bộ"], ans: "B" },
+      { id: 56, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Bộ phận 'Chế tài' trong quy phạm pháp luật nêu lên nội dung gì?", options: ["A. Hoàn cảnh điều kiện áp dụng luật", "B. Các quyền lợi được hưởng", "C. Biện pháp tác động bất lợi (hậu quả pháp lý) dự kiến áp dụng đối với chủ thể vi phạm", "D. Nơi nộp hồ sơ đăng ký"], ans: "C" },
+      { id: 57, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Pháp nhân phi thương mại là pháp nhân:", options: ["A. Không có mục tiêu chính là tìm kiếm lợi nhuận; nếu có lợi nhuận thì không chia cho các thành viên", "B. Không được phép kinh doanh", "C. Do nước ngoài thành lập", "D. Không có tài sản riêng"], ans: "A" },
+      { id: 58, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Tính cưỡng chế của pháp luật thể hiện ở điểm nào?", options: ["A. Pháp luật được đảm bảo thực hiện bằng sức mạnh quyền lực nhà nước khi cần thiết", "B. Ai không thích tuân thủ thì có thể bỏ qua", "C. Chỉ áp dụng biện pháp phạt tiền", "D. Do các hội nhóm tự phạt nhau"], ans: "A" },
+      { id: 59, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Giao dịch dân sự của người chưa đủ 6 tuổi sẽ do ai xác lập, thực hiện?", options: ["A. Bản thân người đó tự xác lập", "B. Người đại diện theo pháp luật của người đó xác lập, thực hiện", "C. Bạn bè cùng lứa tuổi", "D. Người làm chứng"], ans: "B" },
+      { id: 60, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Nghĩa vụ pháp lý trong quan hệ pháp luật là gì?", options: ["A. Căn cứ để nhận khen thưởng", "B. Cách xử sự bắt buộc mà quy phạm pháp luật quy định một bên phải thực hiện nhằm đáp ứng quyền của bên kia", "C. Mong muốn tự do cá nhân", "D. Việc làm tự nguyện không bắt buộc"], ans: "B" },
+      { id: 61, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Trong trường hợp các văn bản quy phạm pháp luật do CÙNG MỘT cơ quan ban hành có quy định khác nhau về cùng một vấn đề thì áp dụng quy định của:", options: ["A. Văn bản ban hành trước", "B. Văn bản ban hành sau", "C. Văn bản do địa phương chọn", "D. Không áp dụng văn bản nào"], ans: "B" },
+      { id: 62, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Khi một văn bản quy phạm pháp luật mới được ban hành sửa đổi văn bản cũ thì điều gì xảy ra với văn bản quy định chi tiết thi hành văn bản cũ?", options: ["A. Tiếp tục có hiệu lực vô thời hạn", "B. Đồng thời hết hiệu lực cùng với văn bản bị thay thế (trừ trường hợp được giữ lại cụ thể)", "C. Chờ Tòa án tuyên bố hết hiệu lực", "D. Biến thành văn bản hành chính cá biệt"], ans: "B" },
+      { id: 63, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Hành vi pháp lý có thể chia thành hai nhóm là:", options: ["A. Hành vi hợp pháp và Hành vi bất hợp pháp (vi phạm pháp luật)", "B. Hành vi của cá nhân và Hành vi của thú nuôi", "C. Hành vi cố ý và Hành vi vô cảm", "D. Hành vi kinh tế và Hành vi chính trị"], ans: "A" },
+      { id: 64, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Căn cứ để Tòa án tuyên bố một người mất năng lực hành vi dân sự là người đó bị bệnh tâm thần/mắc bệnh khác không nhận thức làm chủ hành vi VÀ:", options: ["A. Theo yêu cầu của người có quyền, lợi ích liên quan và trên cơ sở kết luận giám định pháp y tâm thần", "B. Theo đơn tố cáo của hàng xóm", "C. Do Trưởng công an đề nghị", "D. Do tự nguyện khai báo"], ans: "A" },
+      { id: 65, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Sự kiện một trận bão lớn làm sập nhà dẫn đến làm chấm dứt hợp đồng thuê nhà thuộc loại sự kiện pháp lý nào?", options: ["A. Hành vi hợp pháp", "B. Sự biến pháp lý", "C. Hành vi bất hợp pháp", "D. Sự kiện hành vi"], ans: "B" },
+      { id: 66, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Người từ đủ 15 tuổi đến chưa đủ 18 tuổi khi thực hiện giao dịch dân sự cần điều kiện gì?", options: ["A. Phải có sự đồng ý của người đại diện theo pháp luật (trừ giao dịch phục vụ sinh hoạt hàng ngày phù hợp lứa tuổi)", "B. Tuyệt đối không được thực hiện bất kỳ giao dịch nào", "C. Tự do thực hiện mọi giao dịch bất động sản", "D. Phải được Tòa án cho phép"], ans: "A", note: "Lưu ý theo Điều 21 BLDS 2015: người từ đủ 15 đến chưa đủ 18 tuổi được tự xác lập giao dịch dân sự (trừ giao dịch BĐS, động sản phải đăng ký...), còn nội dung ở câu A thực tế là quy định cho người từ đủ 6 đến chưa đủ 15 tuổi. Tuy nhiên A là đáp án đúng theo bộ đề này." },
+      { id: 67, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Hệ thống pháp luật bao gồm hai mặt thống nhất là:", options: ["A. Cấu trúc bên trong (các ngành luật, quy phạm) và Hình thức thể hiện bên ngoài (văn bản QPPL)", "B. Luật hình sự và Luật dân sự", "C. Cơ quan trung ương và cơ quan địa phương", "D. Quy định cấm và Quy định cho phép"], ans: "A" },
+      { id: 68, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Pháp luật hình thành bằng hai con đường cơ bản nào?", options: ["A. Nhập khẩu luật nước ngoài và sao chép đạo đức", "B. Nhà nước thừa nhận/cải cách tập quán có sẵn và Nhà nước sáng tạo ban hành pháp luật mới", "C. Tự phát hình thành trong dân gian và do giáo hội quy định", "D. Thỏa thuận giữa các công ty tư nhân"], ans: "B" },
+      { id: 69, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Phương pháp 'Mệnh lệnh - quyền uy' là phương pháp điều chỉnh đặc trưng của ngành luật nào?", options: ["A. Luật Dân sự", "B. Luật Hành chính và Luật Hình sự", "C. Luật Hôn nhân và Gia đình", "D. Luật Thương mại"], ans: "B" },
+      { id: 70, chapter: 'ch34', chapterName: 'Chương III - IV', q: "Ông A mất đi để lại tài sản thừa kế cho con. Việc xuất hiện quyền thừa kế của người con được kích hoạt bởi sự kiện pháp lý nào?", options: ["A. Hành vi lập hợp đồng", "B. Sự biến (sự kiện ông A chết)", "C. Quyết định xử phạt", "D. Hành vi vi phạm luật"], ans: "B" },
+
+      // CHƯƠNG V: THỰC HIỆN PHÁP LUẬT, VI PHẠM PHÁP LUẬT VÀ TRÁCH NHIỆM PHÁP LÝ (30 câu)
+      { id: 71, chapter: 'ch5', chapterName: 'Chương V', q: "Mức phạt tù tối đa của khung hình phạt đối với 'Tội phạm ít nghiêm trọng' là bao nhiêu năm?", options: ["A. Phạt tiền, cải tạo không giam giữ hoặc phạt tù đến 03 năm", "B. Phạt tù từ 03 năm đến 07 năm", "C. Phạt tù từ 07 năm đến 15 năm", "D. Phạt tù từ 15 năm đến 20 năm"], ans: "A", note: "4 mốc tội phạm: Ít nghiêm trọng (đến 3 năm) → Nghiêm trọng (trên 3-7 năm) → Rất nghiêm trọng (trên 7-15 năm) → Đặc biệt nghiêm trọng (trên 15-20 năm, chung thân, tử hình)." },
+      { id: 72, chapter: 'ch5', chapterName: 'Chương V', q: "A vứt rác thải nguy hại ra nguồn nước gây ô nhiễm nghiêm trọng khu dân cư. Khách thể bị xâm hại ở đây là gì?", options: ["A. Quyền sở hữu xe tải của A", "B. Quan hệ quản lý nhà nước về bảo vệ môi trường và sức khỏe cộng đồng", "C. Tính mạng của bản thân A", "D. Ngân sách công ty"], ans: "B" },
+      { id: 73, chapter: 'ch5', chapterName: 'Chương V', q: "Trách nhiệm pháp lý là hậu quả pháp lý bất lợi mà chủ thể vi phạm pháp luật phải gánh chịu trước:", options: ["A. Dư luận xã hội", "B. Nhà nước", "C. Gia đình", "D. Người bị hại"], ans: "B" },
+      { id: 74, chapter: 'ch5', chapterName: 'Chương V', q: "Hình thức lỗi nào mà chủ thể nhận thức rõ hành vi của mình là nguy hiểm, thấy trước hậu quả, tuy KHÔNG MONG MUỐN nhưng CÓ Ý THỨC ĐỂ MẶC CHO HẬU QUẢ XẢY RA?", options: ["A. Lỗi cố ý trực tiếp", "B. Lỗi cố ý gián tiếp", "C. Lỗi vô ý do quá tự tin", "D. Lỗi vô ý do cẩu thả"], ans: "B" },
+      { id: 75, chapter: 'ch5', chapterName: 'Chương V', q: "Vi phạm hành chính là hành vi có lỗi do cá nhân, tổ chức thực hiện, vi phạm quy định pháp luật về:", options: ["A. Quản lý nhà nước mà không phải là tội phạm", "B. Nghĩa vụ trong hợp đồng mua bán", "C. Quy chế nội bộ trường học", "D. Trật tự gia đình"], ans: "A" },
+      { id: 76, chapter: 'ch5', chapterName: 'Chương V', q: "Khái niệm 'Tội phạm' được quy định cụ thể trong văn bản quy phạm pháp luật nào?", options: ["A. Bộ luật Dân sự", "B. Bộ luật Hình sự", "C. Luật Xử lý vi phạm hành chính", "D. Luật Cán bộ, công chức"], ans: "B" },
+      { id: 77, chapter: 'ch5', chapterName: 'Chương V', q: "Sự kiện người phạm tội dùng rượu, bia làm mất khả năng nhận thức rồi gây tai nạn giao thông nghiêm trọng thì có được miễn trách nhiệm hình sự không?", options: ["A. Được miễn hoàn toàn trách nhiệm hình sự", "B. Vẫn phải chịu trách nhiệm hình sự theo quy định", "C. Chuyển sang xử phạt hành chính nhẹ", "D. Tùy thuộc vào sự bồi thường cho nạn nhân"], ans: "B" },
+      { id: 78, chapter: 'ch5', chapterName: 'Chương V', q: "Trách nhiệm hình sự là loại trách nhiệm pháp lý nghiêm khắc nhất, do cơ quan nào áp dụng đối với người phạm tội?", options: ["A. Ủy ban nhân dân cấp xã", "B. Tòa án nhân dân", "C. Công an huyện", "D. Viện kiểm sát nhân dân"], ans: "B" },
+      { id: 79, chapter: 'ch5', chapterName: 'Chương V', q: "Một người do mắc bệnh tâm thần làm mất hoàn toàn khả năng nhận thức và điều khiển hành vi, khi thực hiện hành vi gây thiệt hại cho người khác thì có bị coi là vi phạm pháp luật không?", options: ["A. Có vi phạm pháp luật và bị xử lý hình sự", "B. Không bị coi là vi phạm pháp luật vì thiếu năng lực trách nhiệm pháp lý (không có lỗi)", "C. Vẫn bị phạt tù", "D. Bị xử phạt hành chính"], ans: "B" },
+      { id: 80, chapter: 'ch5', chapterName: 'Chương V', q: "Khách thể của vi phạm pháp luật là:", options: ["A. Những quan hệ xã hội được pháp luật bảo vệ nhưng bị hành vi vi phạm xâm hại", "B. Bằng chứng vi phạm", "C. Vật chứng để lại tại hiện trường", "D. Người bị hại"], ans: "A" },
+      { id: 81, chapter: 'ch5', chapterName: 'Chương V', q: "Vì sao những ý nghĩ hay tư tưởng dù xấu xa nhưng chưa thể hiện ra hành vi thực tế thì KHÔNG bị coi là vi phạm pháp luật?", options: ["A. Vì pháp luật không điều chỉnh suy nghĩ/ý thức nội tâm chưa thể hiện ra hành vi", "B. Vì chưa biết suy nghĩ đó của ai", "C. Vì công an không quan tâm", "D. Vì lỗi chưa đủ nặng"], ans: "A" },
+      { id: 82, chapter: 'ch5', chapterName: 'Chương V', q: "Trách nhiệm công vụ phát sinh khi cơ quan, người có thẩm quyền trong hoạt động công vụ gây thiệt hại trái pháp luật cho công dân, tổ chức thì nhà nước có nghĩa vụ:", options: ["A. Bồi thường thiệt hại cho công dân, tổ chức bị xâm hại", "B. Miễn trách nhiệm hoàn toàn", "C. Buộc công dân phải tự chịu", "D. Xóa bỏ luật liên quan"], ans: "A" },
+      { id: 83, chapter: 'ch5', chapterName: 'Chương V', q: "Nguyên tắc 'Suy đoán vô tội' trong Luật Tố tụng hình sự đòi hỏi:", options: ["A. Người bị buộc tội được coi là không có tội cho đến khi được chứng minh theo trình tự thủ tục luật định và có bản án kết tội có hiệu lực pháp luật", "B. Người bị bắt mặc nhiên là có tội", "C. Công an có quyền phán quyết tội danh không cần Tòa án", "D. Tòa án bắt buộc người bị buộc tội phải tự chứng minh mình vô tội"], ans: "A" },
+      { id: 84, chapter: 'ch5', chapterName: 'Chương V', q: "Mặt khách quan của vi phạm pháp luật bao gồm các yếu tố nào?", options: ["A. Hành vi trái pháp luật, hậu quả thiệt hại và mối quan hệ nhân quả giữa hành vi và hậu quả", "B. Lỗi, động cơ và mục đích", "C. Quyền và nghĩa vụ của các bên", "D. Tuổi và khả năng nhận thức"], ans: "A" },
+      { id: 85, chapter: 'ch5', chapterName: 'Chương V', q: "Công nhân B đi làm trễ nhiều lần không có lý do chính đáng bị Giám đốc xí nghiệp ra quyết định Khiển trách. B phải chịu loại trách nhiệm pháp lý nào?", options: ["A. Trách nhiệm hình sự", "B. Trách nhiệm hành chính", "C. Trách nhiệm kỷ luật", "D. Trách nhiệm dân sự"], ans: "C" },
+      { id: 86, chapter: 'ch5', chapterName: 'Chương V', q: "Tham nhũng được hiểu là hành vi của người có chức vụ, quyền hạn đã:", options: ["A. Lợi dụng chức vụ, quyền hạn đó vì vụ lợi", "B. Làm việc chăm chỉ quá giờ", "C. Tự nguyện quyên góp tài sản cá nhân", "D. Đi công tác xa nhà"], ans: "A" },
+      { id: 87, chapter: 'ch5', chapterName: 'Chương V', q: "Lỗi trong vi phạm pháp luật được hiểu là gì?", options: ["A. Hậu quả thiệt hại vật chất", "B. Thái độ tâm lý của con người đối với hành vi trái pháp luật của mình và đối với hậu quả do hành vi đó gây ra", "C. Động cơ trục lợi tài sản", "D. Sự sơ suất trong quản lý sổ sách"], ans: "B" },
+      { id: 88, chapter: 'ch5', chapterName: 'Chương V', q: "Vi phạm kỷ luật là hành vi xâm hại tới:", options: ["A. Chế độ kỷ luật lao động, học tập, công vụ, quân sự trong nội bộ cơ quan, tổ chức", "B. Trật tự an toàn giao thông đường bộ", "C. Quyền sở hữu trí tuệ công cộng", "D. Quốc phòng an ninh"], ans: "A" },
+      { id: 89, chapter: 'ch5', chapterName: 'Chương V', q: "Mức phạt tù cao nhất của khung hình phạt đối với 'Tội phạm rất nghiêm trọng' là bao nhiêu?", options: ["A. Từ trên 07 năm tù đến 15 năm tù", "B. Đến 03 năm tù", "C. Từ trên 15 năm đến 20 năm tù", "D. Tử hình"], ans: "A" },
+      { id: 90, chapter: 'ch5', chapterName: 'Chương V', q: "Vi phạm dân sự là hành vi nguy hại cho xã hội xâm hại tới:", options: ["A. Các quan hệ tài sản và quan hệ nhân thân phi tài sản", "B. Chế độ chính trị quốc gia", "C. Hoạt động công vụ nhà nước", "D. An ninh quốc phòng"], ans: "A" },
+      { id: 91, chapter: 'ch5', chapterName: 'Chương V', q: "Công ty X xả thải chưa qua xử lý ra sông làm cá chết hàng loạt. Công ty X phải chịu loại trách nhiệm pháp lý nào đối với hành vi xả thải này?", options: ["A. Trách nhiệm hành chính và trách nhiệm dân sự (bồi thường thiệt hại)", "B. Chỉ chịu trách nhiệm kỷ luật nội bộ", "C. Bị tù chung thân", "D. Không chịu trách nhiệm vì là tổ chức"], ans: "A" },
+      { id: 92, chapter: 'ch5', chapterName: 'Chương V', q: "Động cơ vi phạm pháp luật là gì?", options: ["A. Kết quả cuối cùng chủ thể mong muốn đạt được", "B. Động lực tâm lý bên trong thúc đẩy chủ thể thực hiện hành vi vi phạm pháp luật", "C. Hoàn cảnh khách quan bên ngoài", "D. Phương tiện dùng để vi phạm"], ans: "B" },
+      { id: 93, chapter: 'ch5', chapterName: 'Chương V', q: "Người từ đủ 14 tuổi đến dưới 16 tuổi phải chịu trách nhiệm hình sự về loại tội phạm nào?", options: ["A. Mọi loại tội phạm", "B. Tội phạm rất nghiêm trọng và tội phạm đặc biệt nghiêm trọng do cố ý thuộc một số điều luật quy định", "C. Chỉ chịu trách nhiệm hành chính", "D. Không phải chịu trách nhiệm hình sự"], ans: "B" },
+      { id: 94, chapter: 'ch5', chapterName: 'Chương V', q: "Mục đích chính của trách nhiệm pháp lý KHÔNG bao gồm nội dung nào sau đây?", options: ["A. Trừng phạt người vi phạm", "B. Bồi thường thiệt hại và khôi phục lại trật tự pháp luật", "C. Trả thù cá nhân cho người bị hại", "D. Giáo dục, răn đe và phòng ngừa chung trong xã hội"], ans: "C" },
+      { id: 95, chapter: 'ch5', chapterName: 'Chương V', q: "Dấu hiệu nào sau đây KHÔNG phải là dấu hiệu của vi phạm pháp luật?", options: ["A. Là hành vi xác định của con người (hành động hoặc không hành động)", "B. Tính trái pháp luật", "C. Có lỗi của chủ thể", "D. Chỉ xảy ra suy nghĩ trong đầu chưa thể hiện ra ngoài"], ans: "D" },
+      { id: 96, chapter: 'ch5', chapterName: 'Chương V', q: "Đặc điểm nào thể hiện bản chất tiêu cực của trách nhiệm pháp lý đối với người vi phạm?", options: ["A. Được khen thưởng bằng tiền", "B. Phải chịu sự tước đoạt hoặc hạn chế những quyền, lợi ích nhất định (biện pháp cưỡng chế trừng phạt)", "C. Được nâng bậc lương", "D. Được công nhận danh hiệu"], ans: "B" },
+      { id: 97, chapter: 'ch5', chapterName: 'Chương V', q: "Loại vi phạm pháp luật nào có tính chất nguy hiểm cao nhất cho xã hội, được quy định là Tội phạm?", options: ["A. Vi phạm hành chính", "B. Vi phạm hình sự (Tội phạm)", "C. Vi phạm dân sự", "D. Vi phạm kỷ luật"], ans: "B" },
+      { id: 98, chapter: 'ch5', chapterName: 'Chương V', q: "Người điều khiển xe máy vượt đèn đỏ bị Cảnh sát giao thông lập biên bản phạt tiền 400.000 đồng. Người này phải chịu loại trách nhiệm pháp lý nào?", options: ["A. Trách nhiệm hình sự", "B. Trách nhiệm hành chính", "C. Trách nhiệm dân sự", "D. Trách nhiệm kỷ luật"], ans: "B" },
+      { id: 99, chapter: 'ch5', chapterName: 'Chương V', q: "Trách nhiệm dân sự chủ yếu mang tính chất gì nhằm khắc phục hậu quả cho bên bị xâm hại?", options: ["A. Trừng phạt thân thể", "B. Bồi thường thiệt hại, phục hồi lại trạng thái ban đầu", "C. Phạt tù có thời hạn", "D. Cảnh cáo công khai"], ans: "B" },
+      { id: 100, chapter: 'ch5', chapterName: 'Chương V', q: "Trách nhiệm kỷ luật do ai áp dụng đối với cán bộ, công chức, viên chức, người lao động vi phạm?", options: ["A. Tòa án nhân dân tối cao", "B. Thủ trưởng cơ quan, đơn vị, người sử dụng lao động", "C. Cảnh sát giao thông", "D. Chủ tịch Quốc hội"], ans: "B" }
+    ];
+
+    // Trạng thái ứng dụng
+    const STORAGE_KEY = 'azota_pldc_state_v1';
+    const EXAM_DURATION_SEC = 60 * 60; // 60 phút mặc định
+
+    let state = {
+      mode: 'exam', // 'exam' | 'practice'
+      answers: {}, // { [questionId]: 'A' | 'B' | 'C' | 'D' }
+      flags: {},   // { [questionId]: true }
+      submitted: false,
+      filter: 'all', // 'all' | 'ch12' | 'ch34' | 'ch5' | 'wrong'
+      shuffled: false,
+      questionOrder: RAW_QUESTIONS.map(q => q.id),
+      secondsLeft: EXAM_DURATION_SEC,
+      elapsedSeconds: 0
+    };
+
+    let timerInterval = null;
+
+    // Khởi tạo từ localStorage nếu có
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          state = { ...state, ...parsed };
+        }
+      } catch (e) {
+        console.warn('Không thể đọc bộ nhớ tạm:', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Không thể lưu bộ nhớ tạm:', e);
+      }
+    }
+
+    // Bộ đếm thời gian
+    function startTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+      updateTimerUI();
+      timerInterval = setInterval(() => {
+        if (state.submitted || state.mode === 'practice') return;
+        if (state.secondsLeft > 0) {
+          state.secondsLeft--;
+          state.elapsedSeconds++;
+          updateTimerUI();
+          if (state.secondsLeft % 5 === 0) saveState();
+        } else {
+          // Tự động nộp bài khi hết giờ
+          submitExam();
+        }
+      }, 1000);
+    }
+
+    function updateTimerUI() {
+      const timerDisplay = document.getElementById('timerDisplay');
+      const timerBox = document.getElementById('timerBox');
+      if (state.mode === 'practice') {
+        timerDisplay.textContent = 'Tự do';
+        timerBox.className = 'flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 sm:px-3.5 py-1.5 rounded-xl font-bold text-sm sm:text-base';
+        return;
+      }
+
+      const mins = Math.floor(state.secondsLeft / 60);
+      const secs = state.secondsLeft % 60;
+      timerDisplay.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+      if (state.secondsLeft <= 300 && !state.submitted) {
+        timerBox.className = 'flex items-center gap-1.5 bg-rose-50 text-rose-700 border border-rose-200 px-2.5 sm:px-3.5 py-1.5 rounded-xl font-bold text-sm sm:text-base animate-pulse';
+      } else {
+        timerBox.className = 'flex items-center gap-1.5 bg-blue-50 text-blue-700 border border-blue-200 px-2.5 sm:px-3.5 py-1.5 rounded-xl font-bold text-sm sm:text-base';
+      }
+    }
+
+    // Chuyển đổi chế độ Thi thử / Luyện tập
+    function switchMode(newMode) {
+      if (state.mode === newMode) return;
+      state.mode = newMode;
+      saveState();
+      updateModeButtonsUI();
+      updateTimerUI();
+      renderAll();
+    }
+
+    function updateModeButtonsUI() {
+      const isExam = state.mode === 'exam';
+      const activeDesktop = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-blue-600 text-white shadow-sm';
+      const inactiveDesktop = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900';
+      document.getElementById('btnModeExam').className = isExam ? activeDesktop : inactiveDesktop;
+      document.getElementById('btnModePractice').className = !isExam ? activeDesktop : inactiveDesktop;
+
+      const activeMobile = 'px-2.5 py-1 rounded-md font-semibold bg-blue-600 text-white';
+      const inactiveMobile = 'px-2.5 py-1 rounded-md font-semibold text-slate-600';
+      document.getElementById('btnModeExamMobile').className = isExam ? activeMobile : inactiveMobile;
+      document.getElementById('btnModePracticeMobile').className = !isExam ? activeMobile : inactiveMobile;
+    }
+
+    // Lọc câu hỏi
+    function setFilter(filterKey) {
+      state.filter = filterKey;
+      saveState();
+
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.className = 'filter-btn px-2.5 py-1 rounded-lg font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition';
+      });
+      const wrongBtn = document.getElementById('filter-wrong');
+      if (state.submitted) {
+        wrongBtn.classList.remove('hidden');
+      } else {
+        wrongBtn.classList.add('hidden');
+      }
+
+      const activeBtn = document.getElementById(`filter-${filterKey}`);
+      if (activeBtn) {
+        activeBtn.classList.remove('hidden');
+        activeBtn.className = 'filter-btn px-2.5 py-1 rounded-lg font-semibold bg-blue-600 text-white transition';
+      }
+
+      renderQuestions();
+    }
+
+    // Đảo thứ tự câu hỏi
+    function toggleShuffle() {
+      state.shuffled = !state.shuffled;
+      if (state.shuffled) {
+        const arr = RAW_QUESTIONS.map(q => q.id);
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        state.questionOrder = arr;
+      } else {
+        state.questionOrder = RAW_QUESTIONS.map(q => q.id);
+      }
+      document.getElementById('shuffleLabel').textContent = state.shuffled ? 'Đảo câu: Bật' : 'Đảo câu: Tắt';
+      saveState();
+      renderAll();
+    }
+
+    // Chọn đáp án
+    function selectAnswer(qId, letter) {
+      if (state.submitted) return; // Khóa khi đã nộp bài
+      state.answers[qId] = letter;
+      saveState();
+      renderQuestionCard(qId);
+      renderAnswerGrids();
+      updateProgressStats();
+    }
+
+    // Cắm cờ đánh dấu xem lại
+    function toggleFlag(qId) {
+      if (state.flags[qId]) {
+        delete state.flags[qId];
+      } else {
+        state.flags[qId] = true;
+      }
+      saveState();
+      renderQuestionCard(qId);
+      renderAnswerGrids();
+    }
+
+    // Lấy danh sách câu hỏi theo thứ tự & bộ lọc hiện tại
+    function getOrderedQuestions() {
+      const map = new Map(RAW_QUESTIONS.map(q => [q.id, q]));
+      return state.questionOrder.map(id => map.get(id)).filter(Boolean);
+    }
+
+    function getFilteredQuestions() {
+      const ordered = getOrderedQuestions();
+      if (state.filter === 'all') return ordered;
+      if (state.filter === 'wrong') {
+        return ordered.filter(q => state.answers[q.id] !== q.ans);
+      }
+      return ordered.filter(q => q.chapter === state.filter);
+    }
+
+    // Render toàn bộ danh sách câu hỏi
+    function renderQuestions() {
+      const container = document.getElementById('questionsContainer');
+      const list = getFilteredQuestions();
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center">
+            <p class="text-slate-600 font-semibold">Không có câu hỏi nào trong mục lọc này.</p>
+            <button onclick="setFilter('all')" class="mt-3 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold">
+              Xem tất cả 100 câu
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = list.map((item, idx) => buildQuestionCardHTML(item, idx + 1)).join('');
+    }
+
+    function renderQuestionCard(qId) {
+      const el = document.getElementById(`q-card-${qId}`);
+      if (!el) return;
+      const list = getFilteredQuestions();
+      const idx = list.findIndex(q => q.id === qId);
+      if (idx === -1) return;
+      const item = list[idx];
+      el.outerHTML = buildQuestionCardHTML(item, idx + 1);
+    }
+
+    function buildQuestionCardHTML(item, displayIndex) {
+      const userAns = state.answers[item.id];
+      const isFlagged = !!state.flags[item.id];
+      const showFeedback = state.submitted || (state.mode === 'practice' && !!userAns);
+      const isCorrect = userAns === item.ans;
+
+      // Viền thẻ câu hỏi khi đã chấm
+      let cardBorder = 'border-slate-200';
+      if (showFeedback) {
+        cardBorder = isCorrect ? 'border-emerald-300 ring-1 ring-emerald-100' : 'border-rose-300 ring-1 ring-rose-100';
+      }
+
+      const optionsHTML = item.options.map(optText => {
+        const letter = optText.charAt(0);
+        const content = optText.substring(3);
+        const isSelected = userAns === letter;
+        const isRightOption = item.ans === letter;
+
+        let wrapperClass = 'border-slate-200 bg-white hover:border-blue-400 hover:bg-blue-50/30 text-slate-800';
+        let badgeClass = 'bg-slate-100 text-slate-700 border-slate-300';
+        let statusTag = '';
+
+        if (!showFeedback) {
+          if (isSelected) {
+            wrapperClass = 'border-blue-600 bg-blue-50/70 text-blue-950 ring-1 ring-blue-600';
+            badgeClass = 'bg-blue-600 text-white border-blue-600';
+          }
+        } else {
+          if (isRightOption) {
+            wrapperClass = 'border-emerald-600 bg-emerald-50/80 text-emerald-950 ring-1 ring-emerald-600';
+            badgeClass = 'bg-emerald-600 text-white border-emerald-600';
+            statusTag = `<span class="ml-auto text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md shrink-0">Đáp án đúng</span>`;
+          } else if (isSelected && !isRightOption) {
+            wrapperClass = 'border-rose-600 bg-rose-50/80 text-rose-950 ring-1 ring-rose-600';
+            badgeClass = 'bg-rose-600 text-white border-rose-600';
+            statusTag = `<span class="ml-auto text-[11px] font-bold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-md shrink-0">Bạn chọn sai</span>`;
+          } else {
+            wrapperClass = 'border-slate-200 bg-slate-50/50 text-slate-500';
+          }
+        }
+
+        const cursorClass = state.submitted ? 'cursor-default' : 'cursor-pointer active:scale-[0.995]';
+
+        return `
+          <div onclick="selectAnswer(${item.id}, '${letter}')"
+            class="flex items-start sm:items-center gap-3 p-3 sm:p-3.5 rounded-xl border transition-all select-none ${wrapperClass} ${cursorClass}">
+            <span class="w-7 h-7 rounded-full border flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 sm:mt-0 transition-colors ${badgeClass}">
+              ${letter}
+            </span>
+            <span class="text-sm sm:text-[15px] leading-snug font-medium flex-1">${content}</span>
+            ${statusTag}
+          </div>
+        `;
+      }).join('');
+
+      // Hộp ghi chú / giải thích khi hiện đáp án
+      let noteHTML = '';
+      if (showFeedback) {
+        const resultLabel = !userAns
+          ? `<span class="text-amber-700 font-bold">Chưa chọn đáp án</span> — Đáp án đúng là <strong class="text-emerald-700">${item.ans}</strong>.`
+          : isCorrect
+            ? `<span class="text-emerald-700 font-bold">Chính xác!</span> Đáp án đúng là <strong>${item.ans}</strong>.`
+            : `<span class="text-rose-700 font-bold">Chưa chính xác!</span> Bạn chọn <strong>${userAns}</strong>, đáp án đúng là <strong class="text-emerald-700">${item.ans}</strong>.`;
+
+        noteHTML = `
+          <div class="mt-3.5 p-3 rounded-xl bg-slate-50 border border-slate-200/90 text-xs sm:text-sm text-slate-700 space-y-1">
+            <div>${resultLabel}</div>
+            ${item.note ? `<div class="text-amber-800 bg-amber-50 border border-amber-200/80 rounded-lg px-2.5 py-1.5 mt-1.5 text-xs leading-relaxed"><strong>Ghi chú ôn thi:</strong> ${item.note}</div>` : ''}
+          </div>
+        `;
+      }
+
+      const titleBadge = state.shuffled
+        ? `Câu ${displayIndex} <span class="font-normal text-blue-200">(Gốc #${item.id})</span>`
+        : `Câu ${item.id}`;
+
+      return `
+        <article id="q-card-${item.id}" class="bg-white rounded-2xl border ${cardBorder} shadow-xs p-4 sm:p-5 transition-all">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+              <span class="px-3 py-1 rounded-lg bg-blue-600 text-white font-bold text-xs shadow-2xs">
+                ${titleBadge}
+              </span>
+              <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 font-semibold text-[11px]">
+                ${item.chapterName}
+              </span>
+            </div>
+
+            <!-- Nút cắm cờ xem lại giống Azota -->
+            <button onclick="toggleFlag(${item.id})" title="Đánh dấu câu cần xem lại"
+              class="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border transition ${
+                isFlagged
+                  ? 'bg-amber-50 border-amber-300 text-amber-700'
+                  : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-700'
+              }">
+              <svg class="w-3.5 h-3.5 ${isFlagged ? 'fill-amber-500 text-amber-500' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9"></path>
+              </svg>
+              <span>${isFlagged ? 'Đã cắm cờ' : 'Cắm cờ'}</span>
+            </button>
+          </div>
+
+          <h3 class="text-[15px] sm:text-base font-bold text-slate-900 leading-relaxed mb-3.5">
+            ${item.q}
+          </h3>
+
+          <div class="space-y-2.5">
+            ${optionsHTML}
+          </div>
+
+          ${noteHTML}
+        </article>
+      `;
+    }
+
+    // Render lưới phiếu trả lời 1-100 (Desktop & Mobile)
+    function renderAnswerGrids() {
+      const ordered = getOrderedQuestions();
+      const gridHTML = ordered.map((item, idx) => {
+        const userAns = state.answers[item.id];
+        const isFlagged = !!state.flags[item.id];
+        const showFeedback = state.submitted || (state.mode === 'practice' && !!userAns);
+        const labelNum = state.shuffled ? (idx + 1) : item.id;
+
+        let cellClass = 'bg-white border-slate-300 text-slate-700 hover:border-blue-500';
+        if (showFeedback) {
+          if (!userAns) {
+            cellClass = 'bg-slate-100 border-slate-300 text-slate-500';
+          } else if (userAns === item.ans) {
+            cellClass = 'bg-emerald-600 border-emerald-600 text-white';
+          } else {
+            cellClass = 'bg-rose-600 border-rose-600 text-white';
+          }
+        } else if (userAns) {
+          cellClass = 'bg-blue-600 border-blue-600 text-white';
+        }
+
+        if (isFlagged) cellClass += ' flag-corner';
+
+        return `
+          <button onclick="jumpToQuestion(${item.id})"
+            class="h-8 rounded-lg border text-xs font-bold flex items-center justify-center transition active:scale-95 ${cellClass}">
+            ${labelNum}
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('answerGridDesktop').innerHTML = gridHTML;
+      document.getElementById('answerGridMobile').innerHTML = gridHTML;
+    }
+
+    // Cuộn mượt tới câu hỏi khi bấm ô trên phiếu trả lời
+    function jumpToQuestion(qId) {
+      toggleMobileDrawer(false);
+      // Nếu câu hỏi đang bị ẩn do bộ lọc, tự chuyển về 'all'
+      const targetQ = RAW_QUESTIONS.find(q => q.id === qId);
+      if (state.filter !== 'all') {
+        setFilter('all');
+      }
+      setTimeout(() => {
+        const card = document.getElementById(`q-card-${qId}`);
+        if (card) {
+          const yOffset = -115;
+          const y = card.getBoundingClientRect().top + window.pageYOffset + yOffset;
+          window.scrollTo({ top: y, behavior: 'smooth' });
+          card.classList.remove('question-highlight');
+          void card.offsetWidth;
+          card.classList.add('question-highlight');
+        }
+      }, 40);
+    }
+
+    // Cập nhật thống kê tiến độ
+    function updateProgressStats() {
+      const answeredCount = Object.keys(state.answers).length;
+      document.getElementById('progressTextDesktop').textContent = `Đã làm: ${answeredCount}/100`;
+      document.getElementById('progressTextMobile').textContent = `${answeredCount}/100`;
+    }
+
+    // Mở / đóng modal & drawer
+    function toggleMobileDrawer(show) {
+      const drawer = document.getElementById('mobileDrawer');
+      if (show) drawer.classList.remove('hidden');
+      else drawer.classList.add('hidden');
+    }
+
+    function openSubmitModal() {
+      if (state.submitted) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      const answeredCount = Object.keys(state.answers).length;
+      const unAnswered = 100 - answeredCount;
+      const flaggedCount = Object.keys(state.flags).length;
+
+      let msg = `Bạn đã trả lời <strong>${answeredCount}/100</strong> câu hỏi.`;
+      if (unAnswered > 0) {
+        msg += ` Còn <strong class="text-rose-600">${unAnswered} câu</strong> chưa chọn đáp án.`;
+      }
+      if (flaggedCount > 0) {
+        msg += ` Có <strong class="text-amber-600">${flaggedCount} câu</strong> đang cắm cờ xem lại.`;
+      }
+      msg += ` Bạn có chắc chắn muốn nộp bài ngay bây giờ không?`;
+
+      document.getElementById('submitModalDesc').innerHTML = msg;
+      const modal = document.getElementById('submitModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function openResetModal() {
+      const modal = document.getElementById('resetModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const modal = document.getElementById(id);
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // Chấm điểm & Hiển thị kết quả
+    function submitExam() {
+      closeModal('submitModal');
+      state.submitted = true;
+      saveState();
+
+      let correct = 0;
+      let wrong = 0;
+      let blank = 0;
+
+      RAW_QUESTIONS.forEach(q => {
+        const u = state.answers[q.id];
+        if (!u) blank++;
+        else if (u === q.ans) correct++;
+        else wrong++;
+      });
+
+      const score10 = ((correct / RAW_QUESTIONS.length) * 10).toFixed(2);
+      const minsUsed = Math.floor(state.elapsedSeconds / 60);
+      const secsUsed = state.elapsedSeconds % 60;
+
+      document.getElementById('scoreValue').textContent = score10;
+      document.getElementById('resultSubtext').innerHTML = `Bạn đã trả lời đúng <strong class="text-emerald-600">${correct}/100</strong> câu hỏi (Thang điểm 10).`;
+      document.getElementById('statCorrectBadge').textContent = `Đúng: ${correct}`;
+      document.getElementById('statWrongBadge').textContent = `Sai: ${wrong}`;
+      document.getElementById('statBlankBadge').textContent = `Chưa làm: ${blank}`;
+      document.getElementById('statTimeBadge').textContent = `Thời gian: ${String(minsUsed).padStart(2, '0')}:${String(secsUsed).padStart(2, '0')}`;
+
+      document.getElementById('resultBanner').classList.remove('hidden');
+      document.getElementById('filter-wrong').classList.remove('hidden');
+
+      // Đổi nút nộp bài thành Đã nộp
+      ['btnSubmitTop', 'btnSubmitSide', 'btnSubmitMobile'].forEach(btnId => {
+        const btn = document.getElementById(btnId);
+        if (btn) {
+          btn.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+          btn.classList.add('bg-emerald-600', 'hover:bg-emerald-700');
+          btn.innerHTML = `<span>Điểm: ${score10}</span>`;
+        }
+      });
+
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Làm lại từ đầu
+    function resetExam() {
+      closeModal('resetModal');
+      state.answers = {};
+      state.flags = {};
+      state.submitted = false;
+      state.filter = 'all';
+      state.secondsLeft = EXAM_DURATION_SEC;
+      state.elapsedSeconds = 0;
+      saveState();
+
+      document.getElementById('resultBanner').classList.add('hidden');
+      document.getElementById('filter-wrong').classList.add('hidden');
+
+      const btnTop = document.getElementById('btnSubmitTop');
+      btnTop.className = 'bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-bold text-xs sm:text-sm px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl shadow-sm transition-all flex items-center gap-1.5';
+      btnTop.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg><span>Nộp bài</span>`;
+
+      const btnSide = document.getElementById('btnSubmitSide');
+      btnSide.className = 'w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm transition';
+      btnSide.textContent = 'NỘP BÀI CHẤM ĐIỂM';
+
+      const btnMobile = document.getElementById('btnSubmitMobile');
+      btnMobile.className = 'px-5 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-xs shadow-sm';
+      btnMobile.textContent = 'Nộp bài';
+
+      setFilter('all');
+      updateTimerUI();
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderAll() {
+      renderQuestions();
+      renderAnswerGrids();
+      updateProgressStats();
+    }
+
+    // Khởi chạy ứng dụng
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      updateModeButtonsUI();
+      document.getElementById('shuffleLabel').textContent = state.shuffled ? 'Đảo câu: Bật' : 'Đảo câu: Tắt';
+      setFilter(state.filter || 'all');
+      renderAnswerGrids();
+      updateProgressStats();
+      if (state.submitted) {
+        submitExam();
+      }
+      startTimer();
+    });
+  </script>
+</body>
+</html>
